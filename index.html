@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moj Organizator - Kalendar, Linkovi i Napomene</title>
+    <style>
+        :root {
+            --bg: #f0f4f8;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --border: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radius: 14px;
+            --radius-sm: 8px;
+            --radius-xs: 6px;
+            --accent-calendar: #5b7fff;
+            --accent-calendar-light: #eef1ff;
+            --accent-calendar-dot: #ff6b6b;
+            --accent-links: #10b981;
+            --accent-links-light: #ecfdf5;
+            --accent-notes: #f59e0b;
+            --accent-notes-light: #fffbeb;
+            --today-bg: #dbeafe;
+            --selected-bg: #c7d2fe;
+            --event-bg: #fef3c7;
+            --transition: 0.2s ease;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* HEADER */
+        .header {
+            width: 100%;
+            max-width: 1500px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 18px 28px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            letter-spacing: -0.3px;
+        }
+        .header h1 span {
+            color: var(--accent-calendar);
+        }
+        .header .date-display {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            background: #f8fafc;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        /* MAIN GRID */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr 370px;
+            gap: 18px;
+            width: 100%;
+            max-width: 1500px;
+            align-items: start;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+                max-width: 600px;
+            }
+        }
+
+        /* CARDS */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow var(--transition);
+            height: fit-content;
+            max-height: 85vh;
+            overflow: hidden;
+        }
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border);
+            flex-shrink: 0;
+        }
+        .card-header .icon {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-xs);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .card-calendar .icon {
+            background: var(--accent-calendar-light);
+            color: var(--accent-calendar);
+        }
+        .card-links .icon {
+            background: var(--accent-links-light);
+            color: var(--accent-links);
+        }
+        .card-notes .icon {
+            background: var(--accent-notes-light);
+            color: var(--accent-notes);
+        }
+        .card-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+        .card-body {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 4px;
+        }
+        .card-body::-webkit-scrollbar {
+            width: 5px;
+        }
+        .card-body::-webkit-scrollbar-track {
+            background: transparent;
+            border-radius: 10px;
+        }
+        .card-body::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+
+        /* ========== CALENDAR (LEFT) ========== */
+        .calendar-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+        .calendar-nav button {
+            background: #f1f5f9;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #475569;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+        .calendar-nav button:hover {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+        .calendar-nav .month-year {
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-transform: capitalize;
+            color: #334155;
+            cursor: default;
+            user-select: none;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .calendar-grid .day-header {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-light);
+            text-transform: uppercase;
+            padding: 6px 0;
+            letter-spacing: 0.3px;
+        }
+        .calendar-grid .day-cell {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #475569;
+            transition: all var(--transition);
+            position: relative;
+            user-select: none;
+            min-width: 0;
+        }
+        .calendar-grid .day-cell:hover {
+            background: #f1f5f9;
+        }
+        .calendar-grid .day-cell.empty {
+            cursor: default;
+            pointer-events: none;
+        }
+        .calendar-grid .day-cell.today {
+            background: var(--today-bg);
+            font-weight: 700;
+            color: #1d4ed8;
+            box-shadow: inset 0 0 0 2px #93c5fd;
+        }
+        .calendar-grid .day-cell.selected {
+            background: var(--selected-bg);
+            font-weight: 700;
+            color: #3730a3;
+            box-shadow: inset 0 0 0 2px #818cf8;
+            transform: scale(1.05);
+        }
+        .calendar-grid .day-cell.has-event {
+            position: relative;
+        }
+        .calendar-grid .day-cell.has-event::after {
+            content: '';
+            position: absolute;
+            bottom: 3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent-calendar-dot);
+        }
+        .calendar-grid .day-cell.today.has-event::after {
+            bottom: 2px;
+        }
+        .calendar-grid .day-cell.other-month {
+            color: #cbd5e1;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        /* Event form below calendar */
+        .event-form {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .event-form label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .event-form .selected-date-label {
+            font-weight: 700;
+            color: var(--accent-calendar);
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+        .event-form input {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-xs);
+            font-size: 0.85rem;
+            font-family: var(--font);
+            transition: border var(--transition);
+            outline: none;
+            margin-bottom: 6px;
+        }
+        .event-form input:focus {
+            border-color: var(--accent-calendar);
+            box-shadow: 0 0 0 3px rgba(91, 127, 255, 0.1);
+        }
+        .event-form .btn-row {
+            display: flex;
+            gap: 6px;
+        }
+        .event-form .btn-row button {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            border-radius: var(--radius-xs);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+            font-family: var(--font);
+            transition: all var(--transition);
+        }
+        .btn-save-event {
+            background: var(--accent-calendar);
+            color: #fff;
+        }
+        .btn-save-event:hover {
+            background: #4a6aed;
+        }
+        .btn-delete-event {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+        .btn-delete-event:hover {
+            background: #fecaca;
+        }
+        .btn-delete-event:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Upcoming events list */
+        .upcoming-events {
+            margin-top: 10px;
+            flex-shrink: 0;
+            max-height: 140px;
+            overflow-y: auto;
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+        }
+        .upcoming-events h4 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+        .upcoming-event-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 0.78rem;
+            color: #475569;
+            border-bottom: 1px solid #f8fafc;
+        }
+        .upcoming-event-item .ue-date {
+            font-weight: 700;
+            color: var(--accent-calendar);
+            min-width: 42px;
+            font-size: 0.7rem;
+            background: var(--accent-calendar-light);
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .upcoming-event-item .ue-desc {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .no-events-msg {
+            font-size: 0.75rem;
+            color: #cbd5e1;
+            font-style: italic;
+        }
+
+        /* ========== LINKS (MIDDLE) ========== */
+        .link-form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+        .link-form input {
+            flex: 1;
+            min-width: 100px;
+            padding: 9px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-xs);
+            font-size: 0.85rem;
+            font-family: var(--font);
+            outline: none;
+            transition: border var(--transition);
+        }
+        .link-form input:focus {
+            border-color: var(--accent-links);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.08);
+        }
+        .link-form .btn-add-link {
+            padding: 9px 18px;
+            background: var(--accent-links);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-xs);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            font-family: var(--font);
+            transition: all var(--transition);
+            white-space: nowrap;
+        }
+        .link-form .btn-add-link:hover {
+            background: #059669;
+        }
+        .link-search {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-xs);
+            font-size: 0.8rem;
+            font-family: var(--font);
+            outline: none;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+            transition: border var(--transition);
+        }
+        .link-search:focus {
+            border-color: var(--accent-links);
+        }
+        .links-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--radius-xs);
+            transition: all var(--transition);
+            border: 1px solid transparent;
+            background: #fafbfc;
+        }
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: #e2e8f0;
+        }
+        .link-item .link-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .link-item .link-name {
+            display: block;
+            font-weight: 600;
+            color: #1e40af;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color var(--transition);
+            word-break: break-word;
+        }
+        .link-item .link-name:hover {
+            color: #3b82f6;
+            text-decoration: underline;
+        }
+        .link-item .link-url {
+            display: block;
+            font-size: 0.72rem;
+            color: var(--text-light);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 300px;
+        }
+        .link-item .btn-delete-link {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            color: #cbd5e1;
+            padding: 4px 8px;
+            border-radius: 50%;
+            transition: all var(--transition);
+            flex-shrink: 0;
+            line-height: 1;
+        }
+        .link-item .btn-delete-link:hover {
+            color: #ef4444;
+            background: #fef2f2;
+        }
+        .no-links-msg {
+            text-align: center;
+            color: #cbd5e1;
+            font-style: italic;
+            padding: 30px 0;
+            font-size: 0.9rem;
+        }
+        .link-count {
+            font-size: 0.7rem;
+            color: var(--text-light);
+            flex-shrink: 0;
+            margin-bottom: 6px;
+        }
+
+        /* ========== NOTES / NAPOMENE (RIGHT) ========== */
+        .note-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+        .note-form input,
+        .note-form textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-xs);
+            font-size: 0.85rem;
+            font-family: var(--font);
+            outline: none;
+            transition: border var(--transition);
+            resize: vertical;
+        }
+        .note-form input:focus,
+        .note-form textarea:focus {
+            border-color: var(--accent-notes);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.08);
+        }
+        .note-form textarea {
+            min-height: 70px;
+            max-height: 140px;
+        }
+        .note-form .btn-add-note {
+            padding: 10px;
+            background: var(--accent-notes);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-xs);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            font-family: var(--font);
+            transition: all var(--transition);
+        }
+        .note-form .btn-add-note:hover {
+            background: #d97706;
+        }
+        .notes-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .note-item {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            transition: all var(--transition);
+            background: #fafbfc;
+        }
+        .note-item:hover {
+            border-color: #d1d5db;
+        }
+        .note-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            cursor: pointer;
+            user-select: none;
+            gap: 8px;
+            transition: background var(--transition);
+        }
+        .note-header:hover {
+            background: #f8fafc;
+        }
+        .note-header .note-title-area {
+            flex: 1;
+            min-width: 0;
+        }
+        .note-header .note-title {
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: #334155;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .note-header .note-date {
+            font-size: 0.7rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+        .note-header .note-arrow {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            transition: transform var(--transition);
+            flex-shrink: 0;
+        }
+        .note-item.expanded .note-header .note-arrow {
+            transform: rotate(180deg);
+        }
+        .note-content-wrapper {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease, padding 0.35s ease;
+            background: #fff;
+        }
+        .note-item.expanded .note-content-wrapper {
+            max-height: 300px;
+        }
+        .note-content-inner {
+            padding: 0 14px 14px 14px;
+            font-size: 0.82rem;
+            color: #475569;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 10px;
+        }
+        .note-item .btn-delete-note {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #cbd5e1;
+            padding: 4px 6px;
+            border-radius: 50%;
+            transition: all var(--transition);
+            flex-shrink: 0;
+            line-height: 1;
+        }
+        .note-item .btn-delete-note:hover {
+            color: #ef4444;
+            background: #fef2f2;
+        }
+        .no-notes-msg {
+            text-align: center;
+            color: #cbd5e1;
+            font-style: italic;
+            padding: 30px 0;
+            font-size: 0.9rem;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1e293b;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            z-index: 1000;
+            transition: transform 0.35s ease;
+            pointer-events: none;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        .toast.success {
+            background: #059669;
+        }
+        .toast.warning {
+            background: #d97706;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>📋 Moj <span>Organizator</span></h1>
+        <div class="date-display" id="headerDate">Danas: ...</div>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="main-grid">
+
+        <!-- ========== LEFT: KALENDAR ========== -->
+        <div class="card card-calendar">
+            <div class="card-header">
+                <div class="icon">📅</div>
+                <h2>Kalendar</h2>
+            </div>
+            <div class="calendar-nav">
+                <button id="btnPrevMonth" title="Prethodni mjesec">◀</button>
+                <span class="month-year" id="monthYearLabel"></span>
+                <button id="btnNextMonth" title="Sljedeći mjesec">▶</button>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+            <!-- Event form -->
+            <div class="event-form">
+                <label>Odabrani datum:</label>
+                <div class="selected-date-label" id="selectedDateLabel">--</div>
+                <input type="text" id="eventInput" placeholder="Unesi važan događaj...">
+                <div class="btn-row">
+                    <button class="btn-save-event" id="btnSaveEvent">💾 Sačuvaj</button>
+                    <button class="btn-delete-event" id="btnDeleteEvent" disabled>🗑 Obriši</button>
+                </div>
+            </div>
+            <!-- Upcoming events -->
+            <div class="upcoming-events" id="upcomingEvents">
+                <h4>📌 Predstojeći datumi</h4>
+                <div id="upcomingEventsList"></div>
+            </div>
+        </div>
+
+        <!-- ========== MIDDLE: LINKOVI ========== -->
+        <div class="card card-links">
+            <div class="card-header">
+                <div class="icon">🔗</div>
+                <h2>Linkovi</h2>
+            </div>
+            <!-- Add link form -->
+            <div class="link-form">
+                <input type="text" id="linkNameInput" placeholder="Naziv linka..." style="flex:1.2;">
+                <input type="url" id="linkUrlInput" placeholder="URL (https://...)" style="flex:2;">
+                <button class="btn-add-link" id="btnAddLink">+ Dodaj</button>
+            </div>
+            <!-- Search -->
+            <input type="text" class="link-search" id="linkSearch" placeholder="🔍 Pretraži linkove...">
+            <span class="link-count" id="linkCount">0 linkova</span>
+            <!-- Links list -->
+            <div class="card-body" id="linksListContainer">
+                <ul class="links-list" id="linksList"></ul>
+            </div>
+        </div>
+
+        <!-- ========== RIGHT: NAPOMENE ========== -->
+        <div class="card card-notes">
+            <div class="card-header">
+                <div class="icon">📝</div>
+                <h2>Napomene</h2>
+            </div>
+            <!-- Add note form -->
+            <div class="note-form">
+                <input type="text" id="noteTitleInput" placeholder="Naslov napomene...">
+                <textarea id="noteContentInput" placeholder="Sadržaj napomene..."></textarea>
+                <button class="btn-add-note" id="btnAddNote">+ Dodaj napomenu</button>
+            </div>
+            <!-- Notes list -->
+            <div class="card-body" id="notesListContainer">
+                <ul class="notes-list" id="notesList"></ul>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function() {
+            // ========== DOM ELEMENTS ==========
+            const calendarGrid = document.getElementById('calendarGrid');
+            const monthYearLabel = document.getElementById('monthYearLabel');
+            const btnPrevMonth = document.getElementById('btnPrevMonth');
+            const btnNextMonth = document.getElementById('btnNextMonth');
+            const selectedDateLabel = document.getElementById('selectedDateLabel');
+            const eventInput = document.getElementById('eventInput');
+            const btnSaveEvent = document.getElementById('btnSaveEvent');
+            const btnDeleteEvent = document.getElementById('btnDeleteEvent');
+            const upcomingEventsList = document.getElementById('upcomingEventsList');
+            const linksList = document.getElementById('linksList');
+            const linkNameInput = document.getElementById('linkNameInput');
+            const linkUrlInput = document.getElementById('linkUrlInput');
+            const btnAddLink = document.getElementById('btnAddLink');
+            const linkSearch = document.getElementById('linkSearch');
+            const linkCount = document.getElementById('linkCount');
+            const notesList = document.getElementById('notesList');
+            const noteTitleInput = document.getElementById('noteTitleInput');
+            const noteContentInput = document.getElementById('noteContentInput');
+            const btnAddNote = document.getElementById('btnAddNote');
+            const headerDate = document.getElementById('headerDate');
+            const toast = document.getElementById('toast');
+
+            // ========== DATA STORES ==========
+            let calendarEvents = {}; // { "2026-06-15": "Opis događaja", ... }
+            let savedLinks = []; // [{ name, url }, ...]
+            let savedNotes = []; // [{ title, date, content }, ...]
+
+            let currentYear, currentMonth;
+            let selectedDateStr = null; // "YYYY-MM-DD"
+
+            const today = new Date();
+            const todayStr = formatDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+
+            // Month names (Bosnian/Croatian/Serbian)
+            const monthNames = [
+                'Januar', 'Februar', 'Mart', 'April', 'Maj', 'Juni',
+                'Juli', 'August', 'Septembar', 'Oktobar', 'Novembar', 'Decembar'
+            ];
+            const dayHeaders = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned'];
+
+            // ========== INITIALIZATION ==========
+            function init() {
+                loadData();
+                currentYear = today.getFullYear();
+                currentMonth = today.getMonth(); // 0-based
+                updateHeaderDate();
+                renderCalendar();
+                renderUpcomingEvents();
+                renderLinks();
+                renderNotes();
+                updateSelectedDateDisplay();
+            }
+
+            function updateHeaderDate() {
+                const d = new Date();
+                const formatted = d.toLocaleDateString('bs-BA', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                headerDate.textContent = 'Danas: ' + formatted;
+            }
+
+            function formatDateStr(year, month, day) {
+                const m = String(month + 1).padStart(2, '0');
+                const d = String(day).padStart(2, '0');
+                return `${year}-${m}-${d}`;
+            }
+
+            function parseDateStr(dateStr) {
+                const [y, m, d] = dateStr.split('-').map(Number);
+                return { year: y, month: m - 1, day: d };
+            }
+
+            // ========== LOCAL STORAGE ==========
+            function loadData() {
+                try {
+                    const ev = localStorage.getItem('organizer_calendarEvents');
+                    calendarEvents = ev ? JSON.parse(ev) : {};
+
+                    const sl = localStorage.getItem('organizer_savedLinks');
+                    savedLinks = sl ? JSON.parse(sl) : [];
+
+                    const sn = localStorage.getItem('organizer_savedNotes');
+                    savedNotes = sn ? JSON.parse(sn) : [];
+                } catch (e) {
+                    calendarEvents = {};
+                    savedLinks = [];
+                    savedNotes = [];
+                }
+            }
+
+            function saveCalendarEvents() {
+                localStorage.setItem('organizer_calendarEvents', JSON.stringify(calendarEvents));
+            }
+
+            function saveLinks() {
+                localStorage.setItem('organizer_savedLinks', JSON.stringify(savedLinks));
+            }
+
+            function saveNotes() {
+                localStorage.setItem('organizer_savedNotes', JSON.stringify(savedNotes));
+            }
+
+            // ========== TOAST ==========
+            let toastTimeout;
+
+            function showToast(message, type = '') {
+                if (toastTimeout) clearTimeout(toastTimeout);
+                toast.textContent = message;
+                toast.className = 'toast ' + type + ' show';
+                toastTimeout = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2200);
+            }
+
+            // ========== CALENDAR ==========
+            function getDaysInMonth(year, month) {
+                return new Date(year, month + 1, 0).getDate();
+            }
+
+            function getAdjustedDayOfWeek(year, month, day) {
+                // JS getDay: 0=Sun, 1=Mon, ..., 6=Sat
+                // We want Mon=0, Tue=1, ..., Sun=6
+                const jsDay = new Date(year, month, day).getDay();
+                return (jsDay + 6) % 7;
+            }
+
+            function renderCalendar() {
+                const daysInMonth = getDaysInMonth(currentYear, currentMonth);
+                const firstDayAdj = getAdjustedDayOfWeek(currentYear, currentMonth, 1);
+
+                monthYearLabel.textContent = monthNames[currentMonth] + ' ' + currentYear;
+
+                // Calculate total cells needed
+                const totalCells = firstDayAdj + daysInMonth;
+                const totalRows = totalCells <= 35 ? 5 : 6;
+                const totalGridCells = totalRows * 7;
+
+                let html = '';
+                // Day headers
+                dayHeaders.forEach(dh => {
+                    html += `<div class="day-header">${dh}</div>`;
+                });
+
+                // Grid cells
+                for (let i = 0; i < totalGridCells; i++) {
+                    const dayNum = i - firstDayAdj + 1;
+                    const isWithinMonth = dayNum >= 1 && dayNum <= daysInMonth;
+                    const cellDateStr = isWithinMonth ? formatDateStr(currentYear, currentMonth, dayNum) :
+                        '';
+
+                    let classes = 'day-cell';
+                    if (!isWithinMonth) {
+                        classes += ' empty other-month';
+                    } else {
+                        if (cellDateStr === todayStr) classes += ' today';
+                        if (cellDateStr === selectedDateStr) classes += ' selected';
+                        if (calendarEvents[cellDateStr] && calendarEvents[cellDateStr].trim() !== '')
+                            classes += ' has-event';
+                    }
+
+                    const tooltip = (isWithinMonth && calendarEvents[cellDateStr]) ?
+                        ` title="${escapeHtml(calendarEvents[cellDateStr])}"` : '';
+
+                    html +=
+                        `<div class="${classes}" data-date="${cellDateStr}"${tooltip}>${isWithinMonth ? dayNum : ''}</div>`;
+                }
+
+                calendarGrid.innerHTML = html;
+
+                // Add click handlers to day cells
+                calendarGrid.querySelectorAll('.day-cell:not(.empty):not(.other-month)').forEach(cell => {
+                    cell.addEventListener('click', function() {
+                        const dateStr = this.getAttribute('data-date');
+                        selectDate(dateStr);
+                    });
+                });
+            }
+
+            function selectDate(dateStr) {
+                selectedDateStr = dateStr;
+                renderCalendar();
+                updateSelectedDateDisplay();
+            }
+
+            function updateSelectedDateDisplay() {
+                if (!selectedDateStr) {
+                    selectedDateLabel.textContent = '-- (klikni na datum u kalendaru)';
+                    eventInput.value = '';
+                    btnDeleteEvent.disabled = true;
+                    return;
+                }
+                const { year, month, day } = parseDateStr(selectedDateStr);
+                const d = new Date(year, month, day);
+                const formatted = d.toLocaleDateString('bs-BA', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                selectedDateLabel.textContent = formatted;
+                eventInput.value = calendarEvents[selectedDateStr] || '';
+                btnDeleteEvent.disabled = !calendarEvents[selectedDateStr] || calendarEvents[selectedDateStr]
+                    .trim() === '';
+            }
+
+            btnSaveEvent.addEventListener('click', function() {
+                if (!selectedDateStr) {
+                    showToast('⚠️ Prvo odaberi datum u kalendaru!', 'warning');
+                    return;
+                }
+                const desc = eventInput.value.trim();
+                if (desc === '') {
+                    // Remove event if empty
+                    delete calendarEvents[selectedDateStr];
+                    saveCalendarEvents();
+                    renderCalendar();
+                    renderUpcomingEvents();
+                    updateSelectedDateDisplay();
+                    showToast('Događaj obrisan.', '');
+                    return;
+                }
+                calendarEvents[selectedDateStr] = desc;
+                saveCalendarEvents();
+                renderCalendar();
+                renderUpcomingEvents();
+                updateSelectedDateDisplay();
+                showToast('✅ Događaj sačuvan!', 'success');
+            });
+
+            btnDeleteEvent.addEventListener('click', function() {
+                if (!selectedDateStr) return;
+                if (!calendarEvents[selectedDateStr]) return;
+                delete calendarEvents[selectedDateStr];
+                saveCalendarEvents();
+                eventInput.value = '';
+                btnDeleteEvent.disabled = true;
+                renderCalendar();
+                renderUpcomingEvents();
+                updateSelectedDateDisplay();
+                showToast('🗑 Događaj obrisan.', '');
+            });
+
+            function renderUpcomingEvents() {
+                const allEvents = Object.entries(calendarEvents)
+                    .filter(([dateStr, desc]) => desc.trim() !== '' && dateStr >= todayStr)
+                    .sort(([a], [b]) => a.localeCompare(b));
+
+                if (allEvents.length === 0) {
+                    upcomingEventsList.innerHTML =
+                        '<div class="no-events-msg">Nema predstojećih datuma.</div>';
+                    return;
+                }
+
+                let html = '';
+                const maxShow = 8;
+                const shown = allEvents.slice(0, maxShow);
+                shown.forEach(([dateStr, desc]) => {
+                    const { year, month, day } = parseDateStr(dateStr);
+                    const shortDate = `${String(day).padStart(2,'0')}.${String(month+1).padStart(2,'0')}.`;
+                    html += `
+                        <div class="upcoming-event-item">
+                            <span class="ue-date">${shortDate}</span>
+                            <span class="ue-desc">${escapeHtml(desc)}</span>
+                        </div>`;
+                });
+                if (allEvents.length > maxShow) {
+                    html +=
+                        `<div class="no-events-msg" style="margin-top:4px;">+ još ${allEvents.length - maxShow} datuma...</div>`;
+                }
+                upcomingEventsList.innerHTML = html;
+            }
+
+            btnPrevMonth.addEventListener('click', () => {
+                currentMonth--;
+                if (currentMonth < 0) {
+                    currentMonth = 11;
+                    currentYear--;
+                }
+                selectedDateStr = null;
+                renderCalendar();
+                updateSelectedDateDisplay();
+            });
+
+            btnNextMonth.addEventListener('click', () => {
+                currentMonth++;
+                if (currentMonth > 11) {
+                    currentMonth = 0;
+                    currentYear++;
+                }
+                selectedDateStr = null;
+                renderCalendar();
+                updateSelectedDateDisplay();
+            });
+
+            // ========== LINKS ==========
+            function renderLinks(filterText = '') {
+                const ft = filterText.toLowerCase().trim();
+                const filtered = ft === '' ?
+                    savedLinks :
+                    savedLinks.filter(
+                        l => l.name.toLowerCase().includes(ft) || l.url.toLowerCase().includes(ft)
+                    );
+
+                linkCount.textContent = filtered.length + ' linkova';
+
+                if (filtered.length === 0 && savedLinks.length === 0) {
+                    linksList.innerHTML = '<div class="no-links-msg">📭 Nema sačuvanih linkova.<br>Dodaj prvi link iznad!</div>';
+                    return;
+                }
+                if (filtered.length === 0) {
+                    linksList.innerHTML =
+                        '<div class="no-links-msg">🔍 Nema rezultata za "' + escapeHtml(ft) + '"</div>';
+                    return;
+                }
+
+                let html = '';
+                filtered.forEach((link, index) => {
+                    // Find original index for deletion
+                    const origIndex = savedLinks.indexOf(link);
+                    html += `
+                        <li class="link-item">
+                            <div class="link-info">
+                                <a class="link-name" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" title="Otvori: ${escapeHtml(link.url)}">
+                                    🌐 ${escapeHtml(link.name)}
+                                </a>
+                                <span class="link-url">${escapeHtml(link.url)}</span>
+                            </div>
+                            <button class="btn-delete-link" data-index="${origIndex}" title="Obriši link">✕</button>
+                        </li>`;
+                });
+                linksList.innerHTML = html;
+
+                // Delete handlers
+                linksList.querySelectorAll('.btn-delete-link').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const idx = parseInt(this.getAttribute('data-index'));
+                        if (idx >= 0 && idx < savedLinks.length) {
+                            const name = savedLinks[idx].name;
+                            savedLinks.splice(idx, 1);
+                            saveLinks();
+                            renderLinks(linkSearch.value);
+                            showToast('🗑 Link "' + name + '" obrisan.', '');
+                        }
+                    });
+                });
+            }
+
+            btnAddLink.addEventListener('click', function() {
+                const name = linkNameInput.value.trim();
+                let url = linkUrlInput.value.trim();
+
+                if (!name) {
+                    showToast('⚠️ Unesi naziv linka!', 'warning');
+                    linkNameInput.focus();
+                    return;
+                }
+                if (!url) {
+                    showToast('⚠️ Unesi URL!', 'warning');
+                    linkUrlInput.focus();
+                    return;
+                }
+                // Auto-prepend https:// if missing
+                if (!/^https?:\/\//i.test(url)) {
+                    url = 'https://' + url;
+                }
+                // Basic URL validation
+                try {
+                    new URL(url);
+                } catch (e) {
+                    showToast('⚠️ URL nije validan!', 'warning');
+                    linkUrlInput.focus();
+                    return;
+                }
+
+                savedLinks.push({ name, url });
+                saveLinks();
+                linkNameInput.value = '';
+                linkUrlInput.value = '';
+                linkSearch.value = '';
+                renderLinks();
+                showToast('✅ Link dodan!', 'success');
+                linkNameInput.focus();
+            });
+
+            linkSearch.addEventListener('input', function() {
+                renderLinks(this.value);
+            });
+
+            // Enter key support for link form
+            [linkNameInput, linkUrlInput].forEach(inp => {
+                inp.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        btnAddLink.click();
+                    }
+                });
+            });
+
+            // ========== NOTES / NAPOMENE ==========
+            function renderNotes() {
+                if (savedNotes.length === 0) {
+                    notesList.innerHTML =
+                        '<div class="no-notes-msg">📭 Nema napomena.<br>Dodaj prvu napomenu!</div>';
+                    return;
+                }
+                // Sort by date descending (newest first)
+                const sorted = [...savedNotes].reverse();
+
+                let html = '';
+                sorted.forEach((note, displayIndex) => {
+                    const origIndex = savedNotes.indexOf(note);
+                    html += `
+                        <li class="note-item" data-orig-index="${origIndex}">
+                            <div class="note-header">
+                                <div class="note-title-area">
+                                    <div class="note-title">📌 ${escapeHtml(note.title)}</div>
+                                    <div class="note-date">${escapeHtml(note.date)}</div>
+                                </div>
+                                <button class="btn-delete-note" data-orig-index="${origIndex}" title="Obriši napomenu">✕</button>
+                                <span class="note-arrow">▼</span>
+                            </div>
+                            <div class="note-content-wrapper">
+                                <div class="note-content-inner">${escapeHtml(note.content)}</div>
+                            </div>
+                        </li>`;
+                });
+                notesList.innerHTML = html;
+
+                // Click on note header to expand/collapse
+                notesList.querySelectorAll('.note-header').forEach(header => {
+                    header.addEventListener('click', function(e) {
+                        // Don't toggle if delete button was clicked
+                        if (e.target.closest('.btn-delete-note')) return;
+                        const noteItem = this.closest('.note-item');
+                        noteItem.classList.toggle('expanded');
+                    });
+                });
+
+                // Delete handlers
+                notesList.querySelectorAll('.btn-delete-note').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const idx = parseInt(this.getAttribute('data-orig-index'));
+                        if (idx >= 0 && idx < savedNotes.length) {
+                            const title = savedNotes[idx].title;
+                            savedNotes.splice(idx, 1);
+                            saveNotes();
+                            renderNotes();
+                            showToast('🗑 Napomena "' + title + '" obrisana.', '');
+                        }
+                    });
+                });
+            }
+
+            btnAddNote.addEventListener('click', function() {
+                const title = noteTitleInput.value.trim();
+                const content = noteContentInput.value.trim();
+
+                if (!title) {
+                    showToast('⚠️ Unesi naslov napomene!', 'warning');
+                    noteTitleInput.focus();
+                    return;
+                }
+                if (!content) {
+                    showToast('⚠️ Unesi sadržaj napomene!', 'warning');
+                    noteContentInput.focus();
+                    return;
+                }
+
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('bs-BA', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+
+                savedNotes.push({ title, date: dateStr, content });
+                saveNotes();
+                noteTitleInput.value = '';
+                noteContentInput.value = '';
+                renderNotes();
+                showToast('✅ Napomena dodana!', 'success');
+                noteTitleInput.focus();
+            });
+
+            // Enter key for note title
+            noteTitleInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    noteContentInput.focus();
+                }
+            });
+
+            // ========== UTILITY ==========
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            // ========== INIT ==========
+            init();
+
+            // Auto-refresh header date at midnight
+            setInterval(() => {
+                updateHeaderDate();
+                // Also refresh todayStr and re-render if day changed
+                const newToday = new Date();
+                const newTodayStr = formatDateStr(newToday.getFullYear(), newToday.getMonth(), newToday
+                .getDate());
+                if (newTodayStr !== todayStr) {
+                    location.reload(); // Simple reload to refresh everything
+                }
+            }, 60000); // Check every minute
+
+            console.log('✅ Organizator spreman!');
+            console.log('📅 Kalendar - klikni na datum za dodavanje važnih datuma');
+            console.log('🔗 Linkovi - dodaj svoje web stranice');
+            console.log('📝 Napomene - piši bilješke vidljive po naslovu i datumu');
+            console.log('💾 Svi podaci se čuvaju lokalno u tvom pregledniku.');
+        })();
+    </script>
+</body>
+</html>
